@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Log In{% endblock title %}
+{% block content %}
+<div class="mx-auto flex min-h-[60vh] max-w-3xl items-center justify-center">
+  <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+    <div class="mb-6 text-center">
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Log in to your account</h1>
+      <p class="mt-2 text-sm text-slate-500">Welcome back! Please enter your details to continue.</p>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-5">
+      {% csrf_token %}
+      {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-medium text-slate-700">
+          {{ field.label }}
+        </label>
+        {% with field.field.widget.attrs.autocomplete as autocomplete_attr %}
+        {% if field.field.widget.input_type == 'password' %}
+        <div class="relative">
+          <input
+            type="password"
+            name="{{ field.html_name }}"
+            id="{{ field.id_for_label }}"
+            value="{{ field.value|default_if_none:'' }}"
+            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 pr-12 text-sm text-slate-900 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+            placeholder="{{ field.label }}"
+            {% if autocomplete_attr %}
+            autocomplete="{{ autocomplete_attr }}"
+            {% else %}
+            autocomplete="current-password"
+            {% endif %}
+            data-password-input
+          >
+          <button
+            type="button"
+            class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition hover:text-slate-600 focus:outline-none"
+            data-password-toggle
+            aria-label="Toggle password visibility"
+          >
+            <svg class="h-5 w-5" data-password-icon="show" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+            <svg class="hidden h-5 w-5" data-password-icon="hide" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.243 4.243-4.243-4.243" />
+            </svg>
+          </button>
+        </div>
+        {% else %}
+        <input
+          type="{{ field.field.widget.input_type|default:'text' }}"
+          name="{{ field.html_name }}"
+          id="{{ field.id_for_label }}"
+          value="{{ field.value|default_if_none:'' }}"
+          class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+          placeholder="{{ field.label }}"
+          {% if autocomplete_attr %}
+          autocomplete="{{ autocomplete_attr }}"
+          {% endif %}
+        >
+        {% endif %}
+        {% endwith %}
+        {% if field.help_text %}
+        <p class="mt-1 text-xs text-slate-500">{{ field.help_text|safe }}</p>
+        {% endif %}
+        {% if field.errors %}
+        <div class="mt-2 text-xs text-red-500">
+          {% for error in field.errors %}
+          <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <button
+        type="submit"
+        class="relative inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+      >
+        Continue
+      </button>
+    </form>
+
+    <div class="mt-6 text-center text-sm text-slate-500">
+      <p>Welcome back — please reach out to an administrator if you need access.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toggle = document.querySelector("[data-password-toggle]");
+    const input = document.querySelector("[data-password-input]");
+    if (!toggle || !input) return;
+
+    const showIcon = toggle.querySelector('[data-password-icon="show"]');
+    const hideIcon = toggle.querySelector('[data-password-icon="hide"]');
+
+    toggle.addEventListener("click", () => {
+      const isHidden = input.getAttribute("type") === "password";
+      input.setAttribute("type", isHidden ? "text" : "password");
+      toggle.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+      showIcon.classList.toggle("hidden", isHidden);
+      hideIcon.classList.toggle("hidden", !isHidden);
+    });
+  });
+</script>
+{% endblock content %}

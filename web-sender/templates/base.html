@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Price Compare{% endblock title %}</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-..."
+    crossorigin="anonymous"
+  >
+</head>
+<body class="min-h-screen text-slate-900 bg-cover bg-center bg-fixed bg-[url('{% static "bg.svg" %}')]">
+  <nav class="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      <div class="flex items-center gap-6">
+        <a href="{% url 'dashboard' %}" class="flex items-center gap-2 font-semibold text-slate-900">
+          <span class="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-1 text-sm uppercase tracking-wide text-blue-600">
+            <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-blue-200 text-[10px] font-bold text-blue-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-lock" viewBox="0 0 16 16">
+  <path d="M10 7v1.076c.54.166 1 .597 1 1.224v2.4c0 .816-.781 1.3-1.5 1.3h-3c-.719 0-1.5-.484-1.5-1.3V9.3c0-.627.46-1.058 1-1.224V7a2 2 0 1 1 4 0M7 7v1h2V7a1 1 0 0 0-2 0M6 9.3v2.4c0 .042.02.107.105.175A.64.64 0 0 0 6.5 12h3a.64.64 0 0 0 .395-.125c.085-.068.105-.133.105-.175V9.3c0-.042-.02-.107-.105-.175A.64.64 0 0 0 9.5 9h-3a.64.64 0 0 0-.395.125C6.02 9.193 6 9.258 6 9.3"/>
+  <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z"/>
+</svg>
+            </span>
+            ONE WAY
+          </span>
+        </a>
+        <!-- <div class="hidden items-center gap-4 text-sm font-medium text-slate-500 md:flex">
+          <span class="inline-flex h-4 w-16 items-center justify-center rounded-full bg-slate-100 text-[10px] uppercase tracking-wide text-slate-400">Nav</span>
+        </div> -->
+      </div>
+      <div class="flex items-center gap-3">
+        {% if user.is_authenticated %}
+        <div class="hidden text-sm text-slate-500 md:inline">Hi {{ user.username }}</div>
+        <details class="relative group">
+          <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 text-sm font-medium text-slate-600 transition hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600">
+              {% if user.first_name %}
+                {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+              {% else %}
+                {{ user.username|slice:":2"|upper }}
+              {% endif %}
+            </span>
+            <svg class="h-4 w-4 text-slate-400 transition group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+            </svg>
+          </summary>
+          <div class="absolute right-0 z-20 mt-3 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+            <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-slate-400">Account</div>
+            <a
+              href="{% url 'password_change' %}"
+              class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-500">P</span>
+              Password settings
+            </a>
+            <form action="{% url 'logout' %}" method="post" class="m-0">
+              {% csrf_token %}
+              <button
+                type="submit"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+              >
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-[10px] font-semibold text-red-600">L</span>
+                Log out
+              </button>
+            </form>
+          </div>
+        </details>
+        {% else %}
+        <a
+          href="{% url 'login' %}"
+          class="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white shadow transition hover:bg-blue-500"
+        >
+          Log in
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+  <main class="container py-4">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% block content %}
+    {% endblock content %}
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384..." crossorigin="anonymous"></script>
+</body>
+</html>

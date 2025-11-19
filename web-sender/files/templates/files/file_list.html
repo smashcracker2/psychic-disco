@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>My Files</h2>
+<a href="{% url 'upload_file' %}" class="btn btn-primary">Upload New File</a>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Size</th>
+            <th>Uploaded At</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for file in files %}
+        <tr>
+            <td>{{ file.original_name }}</td>
+            <td>{{ file.size|filesizeformat }}</td>
+            <td>{{ file.uploaded_at }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="3">No files uploaded yet.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

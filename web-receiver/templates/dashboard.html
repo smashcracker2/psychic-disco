@@ -1,0 +1,666 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mx-auto flex max-w-6xl flex-col gap-8">
+  {% if user.is_authenticated %}
+  <form id="quick-upload-form" action="{% url 'upload_file' %}" method="post" enctype="multipart/form-data"
+    class="hidden">
+    {% csrf_token %}
+    <input type="file" name="file" id="quick-upload-input" class="hidden" required>
+  </form>
+
+  <div class="mb-4 hidden flex-col gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-blue-800"
+    data-upload-status>
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600">⏳</span>
+      <div>
+        <p class="font-semibold">Uploading file…</p>
+        <p class="text-xs text-blue-600" data-upload-status-text>Selecting your file.</p>
+      </div>
+      <button type="button"
+        class="ml-auto inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-700 transition hover:bg-blue-100"
+        data-upload-cancel>
+        Cancel
+      </button>
+    </div>
+    <div class="space-y-1" data-upload-progress>
+      <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-blue-700">
+        <span>Progress</span>
+        <span data-upload-progress-value>0%</span>
+      </div>
+      <div class="h-2 rounded-full bg-blue-100">
+        <div class="h-full rounded-full bg-blue-500 transition-all duration-200" data-upload-progress-bar
+          style="width: 0%;"></div>
+      </div>
+    </div>
+    <p class="hidden text-sm text-red-600" data-upload-error></p>
+  </div>
+
+  <!-- <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-medium text-slate-500">Welcome back</p>
+        <h2 class="text-2xl font-semibold text-slate-900">Hi {{ user.username }} 👋</h2>
+        <p class="mt-2 text-sm text-slate-500">Review the files you've uploaded and add new ones whenever you're ready.
+        </p>
+      </div>
+      <button type="button" data-quick-upload-trigger
+        class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+        Upload file
+      </button>
+    </div>
+  </section> -->
+
+  {% with files_count=files|length transfers_count=transfers|length %}
+  <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="tab-trigger inline-flex items-center rounded-full border border-slate-200 px-4 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-600"
+          data-tab-trigger="files"
+        >
+          All ({{ files_count|add:transfers_count }})
+        </button>
+        <button
+          type="button"
+          class="tab-trigger inline-flex items-center rounded-full border border-slate-200 px-4 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-600"
+          data-tab-trigger="transfers"
+        >
+          Sent ({{ transfers_count }})
+        </button>
+      </div>
+  <button type="button" data-quick-upload-trigger
+        class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+        Upload file
+      </button>
+        </div>
+
+    <div class="tab-panel px-2 py-4 sm:px-4" data-tab-panel="files">
+    {% if files or transfers %}
+    <div class="-mx-4 overflow-x-auto sm:mx-0">
+      <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <th scope="col" class="px-6 py-3">
+              <button type="button" class="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-blue-600 focus:outline-none" data-sort-trigger="name">
+                <span>File name</span>
+                <span class="text-[10px]" data-sort-indicator="name"></span>
+              </button>
+            </th>
+            <th scope="col" class="px-6 py-3">
+              <button type="button" class="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-blue-600 focus:outline-none" data-sort-trigger="type">
+                <span>Type</span>
+                <span class="text-[10px]" data-sort-indicator="type"></span>
+              </button>
+            </th>
+            <th scope="col" class="px-6 py-3">
+              <button type="button" class="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-blue-600 focus:outline-none" data-sort-trigger="size">
+                <span>Size</span>
+                <span class="text-[10px]" data-sort-indicator="size"></span>
+              </button>
+            </th>
+            <th scope="col" class="px-6 py-3">
+              <button type="button" class="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-blue-600 focus:outline-none" data-sort-trigger="uploaded">
+                <span>Uploaded</span>
+                <span class="text-[10px]" data-sort-indicator="uploaded"></span>
+              </button>
+            </th>
+            <th scope="col" class="px-6 py-3 text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 bg-white text-sm text-slate-700" data-sort-body="all">
+          {% for file in files %}
+          <tr
+            class="hover:bg-slate-50"
+            data-sort-row
+            data-sort-name="{{ file.original_name|lower }}"
+            data-sort-type="uploaded"
+            data-sort-size="{{ file.size }}"
+            data-sort-uploaded="{{ file.uploaded_at|date:'U' }}"
+          >
+            <td class="px-6 py-4 font-semibold text-slate-900">{{ file.original_name }}</td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">Uploaded</span>
+            </td>
+            <td class="px-6 py-4">{{ file.size|filesizeformat }}</td>
+            <td class="px-6 py-4 text-xs text-slate-500">{{ file.uploaded_at|date:"M j, Y H:i" }}</td>
+            <td class="px-6 py-4">
+              <div class="flex items-center justify-center gap-3">
+                <a
+                  href="{% url 'download_file' file.pk %}"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:text-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                  aria-label="Download file"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-cloud-arrow-down" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M7.646 10.854a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 9.293V5.5a.5.5 0 0 0-1 0v3.793L6.354 8.146a.5.5 0 1 0-.708.708z"/>
+                    <path d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383m.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z"/>
+                  </svg>
+                </a>
+                <button type="button"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  aria-label="Share file" data-share-trigger data-file-name="{{ file.original_name }}"
+                  data-file-id="{{ file.pk }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-share"
+                    viewBox="0 0 16 16">
+                    <path
+                      d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3" />
+                  </svg>
+                </button>
+                <form method="post" action="{% url 'delete_file' file.pk %}" class="inline" data-delete-form
+                  data-file-name="{{ file.original_name }}">
+                  {% csrf_token %}
+                  <button type="submit"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                    aria-label="Delete file">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                      class="bi bi-trash" viewBox="0 0 16 16">
+                      <path
+                        d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" />
+                      <path
+                        d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% for transfer in transfers %}
+          <tr
+            class="hover:bg-slate-50"
+            data-sort-row
+            data-sort-name="{{ transfer.file.original_name|lower }}"
+            data-sort-type="sent"
+            data-sort-size="{{ transfer.file.size }}"
+            data-sort-uploaded="{{ transfer.created_at|date:'U' }}"
+          >
+            <td class="px-6 py-4 font-semibold text-slate-900">{{ transfer.file.original_name }}</td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">Sent</span>
+            </td>
+            <td class="px-6 py-4">{{ transfer.file.size|filesizeformat }}</td>
+            <td class="px-6 py-4 text-xs text-slate-500">{{ transfer.created_at|date:"M j, Y H:i" }}</td>
+            <td class="px-6 py-4">
+              <div class="flex flex-col items-center gap-2 text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <div class="h-2 w-24 rounded-full bg-slate-200">
+                    <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%"></div>
+                  </div>
+                  <span>{{ transfer.progress }}%</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+      <div class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+        <span class="text-lg font-semibold">📁</span>
+      </div>
+      <h3 class="text-lg font-semibold text-slate-900">No files uploaded yet</h3>
+      <p class="max-w-md text-sm text-slate-500">Get started by uploading your first file to keep it safely in the
+        system.</p>
+      <button type="button" data-quick-upload-trigger
+        class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+        Upload file
+      </button>
+    </div>
+    {% endif %}
+    </div>
+
+    <div class="tab-panel hidden px-2 py-4 sm:px-4" data-tab-panel="transfers">
+      {% if transfers %}
+      <div class="-mx-4 overflow-x-auto sm:mx-0">
+        <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-6 py-3">File</th>
+              <th scope="col" class="px-6 py-3">Recipient</th>
+              <th scope="col" class="px-6 py-3">Status</th>
+              <th scope="col" class="px-6 py-3">Progress</th>
+              <th scope="col" class="px-6 py-3">Created</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 bg-white text-sm text-slate-700">
+            {% for transfer in transfers %}
+            <tr class="hover:bg-slate-50">
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ transfer.file.original_name }}</td>
+              <td class="px-6 py-4">{{ transfer.to_username }}</td>
+              <td class="px-6 py-4">
+                {% if transfer.status == 'PENDING' %}
+                <span class="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-800">Pending</span>
+                {% elif transfer.status == 'SENDING' %}
+                <span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">Sending</span>
+                {% elif transfer.status == 'SENT' %}
+                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Sent</span>
+                {% elif transfer.status == 'FAILED' %}
+                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">Failed</span>
+                {% endif %}
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <div class="h-2 w-24 rounded-full bg-slate-200">
+                    <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%"></div>
+                  </div>
+                  <span class="text-xs text-slate-500">{{ transfer.progress }}%</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-xs text-slate-500">{{ transfer.created_at|date:"M j, Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+        <div class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+          <span class="text-lg font-semibold">📤</span>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-900">No transfers yet</h3>
+        <p class="max-w-md text-sm text-slate-500">Share a file to create your first transfer.</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endwith %}
+  {% else %}
+  <section
+    class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-blue-600 via-blue-500 to-sky-500 p-8 text-white shadow-sm">
+    <div class="max-w-xl space-y-4">
+      <p class="text-sm font-semibold uppercase tracking-wide text-blue-100">Secure sharing</p>
+      <h1 class="text-3xl font-semibold leading-tight">Keep your critical files in one safe place</h1>
+      <p class="text-base text-blue-50">
+        Log in to upload documents, manage versions, and keep track of every transfer from your dashboard.
+      </p>
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="{% url 'login' %}"
+          class="inline-flex items-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50">
+          Log in
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {% endif %}
+</div>
+{% if user.is_authenticated %}
+<div class="fixed inset-0 z-50 hidden min-h-screen flex items-center justify-center bg-slate-900/60 px-4 py-8"
+  data-share-modal>
+  <div class="absolute inset-0" data-share-close></div>
+  <div class="relative z-10 w-full max-w-3xl rounded-2xl bg-white p-6 shadow-2xl">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-blue-500">Share file</p>
+        <h2 class="text-2xl font-semibold text-slate-900" data-share-file>Selected file</h2>
+        <p class="text-sm text-slate-500">Select one or more teammates below.</p>
+      </div>
+      <button type="button"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:text-slate-900"
+        data-share-close aria-label="Close share modal">
+        ✕
+      </button>
+    </div>
+    {% if share_users %}
+    <form method="post" action="{% url 'share_file' %}" id="share-form">
+      {% csrf_token %}
+      <input type="hidden" name="file_id" id="share-file-id" value="">
+      <div class="mt-6 space-y-4">
+        <div class="relative">
+          <input type="text"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            placeholder="Search users…" data-share-search>
+          <svg class="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400"
+            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M21 21l-4.35-4.35M11 18a7 7 0 1 1 0-14 7 7 7 0 0 1 0 14z" />
+          </svg>
+        </div>
+        <div class="max-h-80 overflow-y-auto rounded-2xl border border-slate-200">
+          <div class="mx-auto w-full max-w-2xl">
+            <table class="w-full divide-y divide-slate-200 text-sm text-slate-700">
+              <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr class="text-left">
+                  <th class="w-12 px-4 py-3 text-center">Select</th>
+                  <th class="px-4 py-3">Username</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 bg-white">
+                {% for share_user in share_users %}
+                <tr class="cursor-pointer hover:bg-slate-50" data-share-row
+                  data-share-name="{{ share_user.username|lower }}">
+                  <td class="px-4 py-3 text-center">
+                    <input type="checkbox" name="user_ids"
+                      class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      value="{{ share_user.pk }}">
+                  </td>
+                  <td class="px-4 py-3 font-semibold text-slate-900">{{ share_user.username }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <button type="submit"
+            class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            data-share-send>
+            Send
+          </button>
+        </div>
+      </div>
+    </form>
+    {% else %}
+    <div
+      class="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-slate-200 px-6 py-10 text-center text-sm text-slate-500">
+      <div class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500">ℹ️</div>
+      <p>No other users available to share with yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("quick-upload-input");
+    if (!input) return;
+
+    const uploadStatus = document.querySelector("[data-upload-status]");
+    const uploadStatusText = document.querySelector("[data-upload-status-text]");
+    const uploadProgressValue = document.querySelector("[data-upload-progress-value]");
+    const uploadProgressBar = document.querySelector("[data-upload-progress-bar]");
+    const uploadError = document.querySelector("[data-upload-error]");
+    const uploadTriggers = document.querySelectorAll("[data-quick-upload-trigger]");
+    const cancelButton = document.querySelector("[data-upload-cancel]");
+    const form = document.getElementById("quick-upload-form");
+    const shareModal = document.querySelector("[data-share-modal]");
+    const shareFile = document.querySelector("[data-share-file]");
+    const shareCloseButtons = document.querySelectorAll("[data-share-close]");
+    const shareTriggers = document.querySelectorAll("[data-share-trigger]");
+    const shareSearch = document.querySelector("[data-share-search]");
+    const shareRows = document.querySelectorAll("[data-share-row]");
+    const shareSendButton = document.querySelector("[data-share-send]");
+    const tabTriggers = document.querySelectorAll("[data-tab-trigger]");
+    const tabPanels = document.querySelectorAll("[data-tab-panel]");
+    const sortTriggers = document.querySelectorAll("[data-sort-trigger]");
+    const sortIndicators = document.querySelectorAll("[data-sort-indicator]");
+    const allTableBody = document.querySelector("[data-sort-body='all']");
+    const originalAllRows = allTableBody ? Array.from(allTableBody.querySelectorAll("[data-sort-row]")) : [];
+    const sortAttrMap = { name: "sortName", type: "sortType", size: "sortSize", uploaded: "sortUploaded" };
+    let sortState = { key: null, direction: null };
+    let currentUpload = null;
+    let activeTab = "{% if files %}files{% elif transfers %}transfers{% else %}files{% endif %}";
+
+    const activateTab = (target) => {
+      activeTab = target;
+      tabTriggers.forEach((btn) => {
+        const isActive = btn.dataset.tabTrigger === target;
+        btn.classList.toggle("bg-blue-600", isActive);
+        btn.classList.toggle("text-white", isActive);
+        btn.classList.toggle("border-blue-600", isActive);
+        btn.classList.toggle("shadow-sm", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+      tabPanels.forEach((panel) => {
+        const isActive = panel.dataset.tabPanel === target;
+        panel.classList.toggle("hidden", !isActive);
+      });
+    };
+
+    if (tabTriggers.length) {
+      tabTriggers.forEach((btn) => {
+        btn.addEventListener("click", () => activateTab(btn.dataset.tabTrigger));
+      });
+      activateTab(activeTab);
+    }
+
+    function applySort() {
+      if (!allTableBody) return;
+      if (!sortState.key || !sortState.direction) {
+        originalAllRows.forEach((row) => allTableBody.appendChild(row));
+        return;
+      }
+      const attr = sortAttrMap[sortState.key];
+      const rows = Array.from(allTableBody.querySelectorAll("[data-sort-row]"));
+      rows.sort((a, b) => {
+        let aVal = a.dataset[attr] || "";
+        let bVal = b.dataset[attr] || "";
+        if (sortState.key === "size" || sortState.key === "uploaded") {
+          aVal = Number(aVal) || 0;
+          bVal = Number(bVal) || 0;
+          return sortState.direction === "asc" ? aVal - bVal : bVal - aVal;
+        }
+        aVal = aVal.toString();
+        bVal = bVal.toString();
+        return sortState.direction === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+      });
+      rows.forEach((row) => allTableBody.appendChild(row));
+    }
+
+    function updateSortIndicators() {
+      sortIndicators.forEach((indicator) => {
+        indicator.textContent = "";
+      });
+      if (!sortState.key || !sortState.direction) return;
+      const indicator = document.querySelector(`[data-sort-indicator='${sortState.key}']`);
+      if (indicator) {
+        indicator.textContent = sortState.direction === "asc" ? "▲" : "▼";
+      }
+    }
+
+    if (sortTriggers.length) {
+      sortTriggers.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.sortTrigger;
+          if (!key) return;
+          let nextDirection = "asc";
+          if (sortState.key === key) {
+            nextDirection = sortState.direction === "asc" ? "desc" : sortState.direction === "desc" ? null : "asc";
+          }
+          sortState.key = nextDirection ? key : null;
+          sortState.direction = nextDirection;
+          applySort();
+          updateSortIndicators();
+        });
+      });
+    }
+
+    updateSortIndicators();
+
+    uploadTriggers.forEach((btn) => {
+      btn.addEventListener("click", () => input.click());
+    });
+
+    input.addEventListener("change", () => {
+      if (input.files.length) {
+        const [file] = input.files;
+        if (uploadStatus && uploadStatusText && uploadProgressValue && uploadProgressBar) {
+          uploadStatus.classList.remove("hidden");
+          uploadStatusText.textContent = `Uploading ${file.name}…`;
+          uploadProgressValue.textContent = "0%";
+          uploadProgressBar.style.width = "0%";
+        }
+        if (uploadError) {
+          uploadError.classList.add("hidden");
+          uploadError.textContent = "";
+        }
+        uploadTriggers.forEach((btn) => btn.setAttribute("disabled", "disabled"));
+        sendUpload(form);
+      }
+    });
+
+    if (cancelButton) {
+      cancelButton.addEventListener("click", () => {
+        if (currentUpload) {
+          currentUpload.abort();
+        } else {
+          handleUploadCancel();
+        }
+      });
+    }
+
+    function sendUpload(form) {
+      const formData = new FormData(form);
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", form.action);
+      currentUpload = xhr;
+
+      xhr.upload.addEventListener("progress", (event) => {
+        if (!event.lengthComputable || !uploadProgressValue || !uploadProgressBar) return;
+        const percent = Math.round((event.loaded / event.total) * 100);
+        uploadProgressValue.textContent = `${percent}%`;
+        uploadProgressBar.style.width = `${percent}%`;
+      });
+
+      xhr.addEventListener("load", () => {
+        currentUpload = null;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          window.location.reload();
+        } else {
+          handleUploadError();
+        }
+      });
+
+      xhr.addEventListener("error", () => {
+        currentUpload = null;
+        handleUploadError();
+      });
+      xhr.addEventListener("abort", () => {
+        currentUpload = null;
+        handleUploadCancel();
+      });
+
+      xhr.send(formData);
+    }
+
+    function resetUploadUI() {
+      uploadTriggers.forEach((btn) => btn.removeAttribute("disabled"));
+      input.value = "";
+    }
+
+    function handleUploadError() {
+      resetUploadUI();
+      if (uploadError) {
+        uploadError.textContent = "Upload failed. Please try again.";
+        uploadError.classList.remove("hidden");
+      }
+    }
+
+    function handleUploadCancel() {
+      resetUploadUI();
+      if (uploadStatus) {
+        uploadStatus.classList.add("hidden");
+      }
+      if (uploadProgressValue) uploadProgressValue.textContent = "0%";
+      if (uploadProgressBar) uploadProgressBar.style.width = "0%";
+      if (uploadStatusText) uploadStatusText.textContent = "Upload canceled.";
+      if (uploadError) uploadError.classList.add("hidden");
+    }
+
+    shareRows.forEach((row) => {
+      const checkbox = row.querySelector('input[type="checkbox"]');
+      if (!checkbox) return;
+      row.addEventListener("click", (event) => {
+        if (event.target.closest("input")) return;
+        checkbox.checked = !checkbox.checked;
+        setRowSelected(row, checkbox.checked);
+        updateSendButtonState();
+      });
+      checkbox.addEventListener("click", (event) => event.stopPropagation());
+      checkbox.addEventListener("change", () => {
+        setRowSelected(row, checkbox.checked);
+        updateSendButtonState();
+      });
+    });
+
+    function openShareModal(fileName, fileId) {
+      if (!shareModal) return;
+      shareModal.classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+      if (shareFile) {
+        shareFile.textContent = fileName || "Selected file";
+      }
+      const fileIdInput = document.getElementById("share-file-id");
+      if (fileIdInput) {
+        fileIdInput.value = fileId || "";
+      }
+      if (shareSearch) {
+        shareSearch.value = "";
+        filterShareRows("");
+      }
+      resetShareSelection();
+    }
+
+    function closeShareModal() {
+      if (!shareModal) return;
+      shareModal.classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    shareTriggers.forEach((btn) => {
+      btn.addEventListener("click", () => openShareModal(btn.dataset.fileName, btn.dataset.fileId));
+    });
+
+    shareCloseButtons.forEach((btn) => {
+      btn.addEventListener("click", () => closeShareModal());
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && shareModal && !shareModal.classList.contains("hidden")) {
+        closeShareModal();
+      }
+    });
+
+    if (shareSearch) {
+      shareSearch.addEventListener("input", () => {
+        filterShareRows(shareSearch.value);
+      });
+    }
+
+    function filterShareRows(query) {
+      const term = query.trim().toLowerCase();
+      shareRows.forEach((row) => {
+        const name = row.dataset.shareName || "";
+        const shouldHide = term && !name.includes(term);
+        row.classList.toggle("hidden", shouldHide);
+      });
+      updateSendButtonState();
+    }
+
+    function setRowSelected(row, selected) {
+      row.classList.toggle("bg-blue-50/70", selected);
+      row.classList.toggle("text-blue-900", selected);
+    }
+
+    function resetShareSelection() {
+      shareRows.forEach((row) => {
+        const checkbox = row.querySelector('input[type="checkbox"]');
+        if (!checkbox) return;
+        checkbox.checked = false;
+        setRowSelected(row, false);
+      });
+      updateSendButtonState();
+    }
+
+    function updateSendButtonState() {
+      if (!shareSendButton) return;
+      const hasSelection = !!(shareModal && shareModal.querySelector("[data-share-row] input:checked"));
+      shareSendButton.disabled = !hasSelection;
+    }
+
+    document.querySelectorAll("[data-delete-form]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        const fileName = form.dataset.fileName || "this file";
+        if (!confirm(`Delete ${fileName}? This action cannot be undone.`)) {
+          event.preventDefault();
+        }
+      });
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}
