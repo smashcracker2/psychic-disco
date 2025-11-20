@@ -53,7 +53,7 @@
     </div>
   </section> -->
 
-  {% with files_count=files|length transfers_count=transfers|length %}
+  {% with files_count=files|length transfers_count=transfers|length received_count=received_files|length %}
   <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
       <div class="flex flex-wrap items-center gap-2">
@@ -62,7 +62,7 @@
           class="tab-trigger inline-flex items-center rounded-full border border-slate-200 px-4 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-600"
           data-tab-trigger="files"
         >
-          All ({{ files_count|add:transfers_count }})
+          All ({{ files_count|add:transfers_count|add:received_count }})
         </button>
         <button
           type="button"
@@ -70,6 +70,13 @@
           data-tab-trigger="transfers"
         >
           Sent ({{ transfers_count }})
+        </button>
+        <button
+          type="button"
+          class="tab-trigger inline-flex items-center rounded-full border border-slate-200 px-4 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-600"
+          data-tab-trigger="received"
+        >
+          Received ({{ received_count }})
         </button>
       </div>
   <button type="button" data-quick-upload-trigger
@@ -79,7 +86,7 @@
         </div>
 
     <div class="tab-panel px-2 py-4 sm:px-4" data-tab-panel="files">
-    {% if files or transfers %}
+    {% if files or transfers or received_files %}
     <div class="-mx-4 overflow-x-auto sm:mx-0">
       <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
         <thead class="bg-slate-50">
@@ -164,6 +171,43 @@
                     </svg>
                   </button>
                 </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% for received in received_files %}
+          <tr
+            class="hover:bg-slate-50"
+            data-sort-row
+            data-sort-name="{{ received.original_name|lower }}"
+            data-sort-type="received"
+            data-sort-size="{{ received.size|default_if_none:0 }}"
+            data-sort-uploaded="{{ received.received_at|date:'U' }}"
+          >
+            <td class="px-6 py-4 font-semibold text-slate-900">{{ received.original_name }}</td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">Received</span>
+            </td>
+            <td class="px-6 py-4">
+              {% if received.size %}
+              {{ received.size|filesizeformat }}
+              {% else %}
+              —
+              {% endif %}
+            </td>
+            <td class="px-6 py-4 text-xs text-slate-500">{{ received.received_at|date:"M j, Y H:i" }}</td>
+            <td class="px-6 py-4">
+              <div class="flex items-center justify-center gap-3">
+                <a
+                  href="{% url 'download_received_file' received.pk %}"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:text-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                  aria-label="Download received file"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a.5.5 0 0 0 .5.5h12a.5.5 0 0 0 .5-.5v-2.5a.5.5 0 0 1 1 0v2.5A1.5 1.5 0 0 1 13.5 14h-12A1.5 1.5 0 0 1 0 12.9v-2.5a.5.5 0 0 1 .5-.5"/>
+                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+                  </svg>
+                </a>
               </div>
             </td>
           </tr>
@@ -264,6 +308,62 @@
         </div>
         <h3 class="text-lg font-semibold text-slate-900">No transfers yet</h3>
         <p class="max-w-md text-sm text-slate-500">Share a file to create your first transfer.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="tab-panel hidden px-2 py-4 sm:px-4" data-tab-panel="received">
+      {% if received_files %}
+      <div class="-mx-4 overflow-x-auto sm:mx-0">
+        <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-6 py-3">File</th>
+              <th scope="col" class="px-6 py-3">From</th>
+              <th scope="col" class="px-6 py-3">Received</th>
+              <th scope="col" class="px-6 py-3">Size</th>
+              <th scope="col" class="px-6 py-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 bg-white text-sm text-slate-700">
+            {% for received in received_files %}
+            <tr class="hover:bg-slate-50">
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ received.original_name }}</td>
+              <td class="px-6 py-4">{{ received.from_username }}</td>
+              <td class="px-6 py-4 text-xs text-slate-500">{{ received.received_at|date:"M j, Y H:i" }}</td>
+              <td class="px-6 py-4">
+                {% if received.size %}
+                {{ received.size|filesizeformat }}
+                {% else %}
+                —
+                {% endif %}
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex items-center justify-center">
+                  <a
+                    href="{% url 'download_received_file' received.pk %}"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:text-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                    aria-label="Download received file"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
+                      <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a.5.5 0 0 0 .5.5h12a.5.5 0 0 0 .5-.5v-2.5a.5.5 0 0 1 1 0v2.5A1.5 1.5 0 0 1 13.5 14h-12A1.5 1.5 0 0 1 0 12.9v-2.5a.5.5 0 0 1 .5-.5"/>
+                      <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+                    </svg>
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+        <div class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-600">
+          <span class="text-lg font-semibold">📥</span>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-900">No received files yet</h3>
+        <p class="max-w-md text-sm text-slate-500">Files you receive will show up here for download.</p>
       </div>
       {% endif %}
     </div>
@@ -393,7 +493,7 @@
     const sortAttrMap = { name: "sortName", type: "sortType", size: "sortSize", uploaded: "sortUploaded" };
     let sortState = { key: null, direction: null };
     let currentUpload = null;
-    let activeTab = "{% if files %}files{% elif transfers %}transfers{% else %}files{% endif %}";
+    let activeTab = "{% if files %}files{% elif transfers %}transfers{% elif received_files %}received{% else %}files{% endif %}";
 
     const activateTab = (target) => {
       activeTab = target;

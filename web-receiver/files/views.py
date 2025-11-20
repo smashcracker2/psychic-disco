@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
-from .models import File
+
+from .models import File, ReceivedFile
 from .forms import FileForm
 
 @login_required
@@ -39,3 +42,12 @@ def download_file(request, pk):
         raise Http404("File not found")
     response = FileResponse(file_instance.file.open('rb'), as_attachment=True, filename=file_instance.original_name)
     return response
+
+
+@login_required
+def download_received_file(request, pk):
+    received = get_object_or_404(ReceivedFile, pk=pk, owner=request.user)
+    file_path = Path(received.storage_path)
+    if not file_path.exists():
+        raise Http404("File not found")
+    return FileResponse(file_path.open('rb'), as_attachment=True, filename=received.original_name)
