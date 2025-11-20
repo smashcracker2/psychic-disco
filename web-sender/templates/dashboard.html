@@ -176,10 +176,14 @@
             data-sort-type="sent"
             data-sort-size="{{ transfer.file.size }}"
             data-sort-uploaded="{{ transfer.created_at|date:'U' }}"
+            data-transfer-id="{{ transfer.id }}"
           >
             <td class="px-6 py-4 font-semibold text-slate-900">{{ transfer.file.original_name }}</td>
             <td class="px-6 py-4">
-              <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">Sent</span>
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                data-transfer-status>
+                Sent
+              </span>
             </td>
             <td class="px-6 py-4">{{ transfer.file.size|filesizeformat }}</td>
             <td class="px-6 py-4 text-xs text-slate-500">{{ transfer.created_at|date:"M j, Y H:i" }}</td>
@@ -187,9 +191,9 @@
               <div class="flex flex-col items-center gap-2 text-xs text-slate-500">
                 <div class="flex items-center gap-2">
                   <div class="h-2 w-24 rounded-full bg-slate-200">
-                    <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%"></div>
+                    <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%" data-transfer-progress-bar></div>
                   </div>
-                  <span>{{ transfer.progress }}%</span>
+                  <span data-transfer-progress-text>{{ transfer.progress }}%</span>
                 </div>
               </div>
             </td>
@@ -229,26 +233,20 @@
           </thead>
           <tbody class="divide-y divide-slate-200 bg-white text-sm text-slate-700">
             {% for transfer in transfers %}
-            <tr class="hover:bg-slate-50">
+            <tr class="hover:bg-slate-50" data-transfer-id="{{ transfer.id }}">
               <td class="px-6 py-4 font-semibold text-slate-900">{{ transfer.file.original_name }}</td>
               <td class="px-6 py-4">{{ transfer.to_username }}</td>
               <td class="px-6 py-4">
-                {% if transfer.status == 'PENDING' %}
-                <span class="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-800">Pending</span>
-                {% elif transfer.status == 'SENDING' %}
-                <span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">Sending</span>
-                {% elif transfer.status == 'SENT' %}
-                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Sent</span>
-                {% elif transfer.status == 'FAILED' %}
-                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">Failed</span>
-                {% endif %}
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium" data-transfer-status>
+                  {% if transfer.status == 'PENDING' %}Pending{% elif transfer.status == 'SENDING' %}Sending{% elif transfer.status == 'SENT' %}Sent{% elif transfer.status == 'FAILED' %}Failed{% endif %}
+                </span>
               </td>
               <td class="px-6 py-4">
                 <div class="flex items-center gap-2">
                   <div class="h-2 w-24 rounded-full bg-slate-200">
-                    <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%"></div>
+                    <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%" data-transfer-progress-bar></div>
                   </div>
-                  <span class="text-xs text-slate-500">{{ transfer.progress }}%</span>
+                  <span class="text-xs text-slate-500" data-transfer-progress-text>{{ transfer.progress }}%</span>
                 </div>
               </td>
               <td class="px-6 py-4 text-xs text-slate-500">{{ transfer.created_at|date:"M j, Y H:i" }}</td>
@@ -650,6 +648,67 @@
       if (!shareSendButton) return;
       const hasSelection = !!(shareModal && shareModal.querySelector("[data-share-row] input:checked"));
       shareSendButton.disabled = !hasSelection;
+    }
+
+    // --- Transfer progress polling ---
+    const hasTransfers = document.querySelectorAll("[data-transfer-id]").length > 0;
+
+    function setStatusPill(pill, status) {
+      if (!pill) return;
+      const classes = [
+        "bg-yellow-100",
+        "text-yellow-800",
+        "bg-blue-100",
+        "text-blue-800",
+        "bg-green-100",
+        "text-green-800",
+        "bg-red-100",
+        "text-red-800",
+      ];
+      classes.forEach((cls) => pill.classList.remove(cls));
+      let text = status;
+      if (status === "PENDING") {
+        pill.classList.add("bg-yellow-100", "text-yellow-800");
+        text = "Pending";
+      } else if (status === "SENDING") {
+        pill.classList.add("bg-blue-100", "text-blue-800");
+        text = "Sending";
+      } else if (status === "SENT") {
+        pill.classList.add("bg-green-100", "text-green-800");
+        text = "Sent";
+      } else if (status === "FAILED") {
+        pill.classList.add("bg-red-100", "text-red-800");
+        text = "Failed";
+      }
+      pill.textContent = text;
+    }
+
+    function updateTransferUI(transfer) {
+      const rows = document.querySelectorAll(`[data-transfer-id="${transfer.id}"]`);
+      rows.forEach((row) => {
+        const pill = row.querySelector("[data-transfer-status]");
+        const bar = row.querySelector("[data-transfer-progress-bar]");
+        const text = row.querySelector("[data-transfer-progress-text]");
+        setStatusPill(pill, transfer.status);
+        if (bar) bar.style.width = `${transfer.progress}%`;
+        if (text) text.textContent = `${transfer.progress}%`;
+      });
+    }
+
+    async function pollTransfers() {
+      try {
+        const response = await fetch("{% url 'transfer_status' %}");
+        if (!response.ok) return;
+        const data = await response.json();
+        (data.transfers || []).forEach(updateTransferUI);
+      } catch (err) {
+        // ignore transient errors
+      }
+    }
+
+    if (hasTransfers) {
+      pollTransfers();
+      setInterval(pollTransfers, 1000);
     }
 
     document.querySelectorAll("[data-delete-form]").forEach((form) => {

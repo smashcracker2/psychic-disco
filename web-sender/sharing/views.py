@@ -2,6 +2,7 @@ from django.shortcuts import redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.http import JsonResponse
 from files.models import File
 from .models import Transfer
 
@@ -43,3 +44,18 @@ def share_file(request):
         return redirect('dashboard')
     
     return redirect('dashboard')
+
+
+@login_required
+def transfer_status(request):
+    transfers = Transfer.objects.filter(from_user=request.user).values(
+        'id', 'status', 'progress'
+    )
+    data = []
+    for t in transfers:
+        data.append({
+            "id": t["id"],
+            "status": t["status"],
+            "progress": t["progress"],
+        })
+    return JsonResponse({"transfers": data})
