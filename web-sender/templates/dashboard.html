@@ -3,7 +3,7 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="mx-auto flex max-w-6xl flex-col gap-8">
+<div class="mx-auto flex w-full max-w-none flex-col gap-8 px-2 sm:px-4">
   {% if user.is_authenticated %}
   <form id="quick-upload-form" action="{% url 'upload_file' %}" method="post" enctype="multipart/form-data"
     class="hidden">
@@ -87,8 +87,8 @@
 
     <div class="tab-panel px-2 py-4 sm:px-4" data-tab-panel="files">
     {% if files or transfers %}
-    <div class="-mx-4 overflow-x-auto sm:mx-0">
-      <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
+    <div class="overflow-x-auto px-2 sm:px-0">
+      <table class="w-full divide-y divide-slate-200">
         <thead class="bg-slate-50">
           <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             <th scope="col" class="px-6 py-3">
@@ -229,8 +229,8 @@
 
     <div class="tab-panel hidden px-2 py-4 sm:px-4" data-tab-panel="uploaded">
       {% if files %}
-      <div class="-mx-4 overflow-x-auto sm:mx-0">
-        <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
+      <div class="overflow-x-auto px-2 sm:px-0">
+        <table class="w-full divide-y divide-slate-200">
           <thead class="bg-slate-50">
             <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <th scope="col" class="px-6 py-3">File name</th>
@@ -310,8 +310,8 @@
 
     <div class="tab-panel hidden px-2 py-4 sm:px-4" data-tab-panel="transfers">
       {% if transfers %}
-      <div class="-mx-4 overflow-x-auto sm:mx-0">
-        <table class="min-w-[720px] divide-y divide-slate-200 sm:min-w-full">
+      <div class="overflow-x-auto px-2 sm:px-0">
+        <table class="w-full divide-y divide-slate-200">
           <thead class="bg-slate-50">
             <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <th scope="col" class="px-6 py-3">File</th>
