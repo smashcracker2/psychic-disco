@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Worker script to drive txd for pending transfers."""
+"""Worker script to drive txd for pending transfers and emit receiver metadata."""
+import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 import time
-import subprocess
-import re
 from datetime import datetime
+from pathlib import Path
 
 import django
 
@@ -14,9 +17,9 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'data_diode.settings')
 django.setup()
 
-from django.conf import settings
-from django.utils import timezone
-from sharing.models import Transfer
+from django.conf import settings  # noqa: E402
+from django.utils import timezone  # noqa: E402
+from sharing.models import Transfer  # noqa: E402
 
 PROGRESS_RE = re.compile(r"(\d+(?:\.\d+)?)%")
 
@@ -54,23 +57,39 @@ def mark_failed(transfer: Transfer, message: str):
     log(f"Transfer #{transfer.id} failed: {message}")
 
 
-def run_txd_for_transfer(transfer: Transfer):
-    file_field = transfer.file.file
-    file_path = file_field.path
-    if not os.path.exists(file_path):
-        mark_failed(transfer, 'Source file missing on disk')
-        return
+def prepare_payloads(transfer: Transfer) -> tuple[Path, Path]:
+    """Create outgoing copies with transfer_<id>.tmp and .json for receiver importer."""
+    outgoing_dir = Path(settings.OUTGOING_DIR)
+    outgoing_dir.mkdir(parents=True, exist_ok=True)
 
-    cmd = build_txd_command(file_path)
-    log(f"Running txd for transfer #{transfer.id}: {' '.join(cmd)}")
-    update_transfer(
-        transfer,
-        status='SENDING',
-        progress=0,
-        started_at=timezone.now(),
-        error_message='',
-    )
+    original_path = Path(transfer.file.file.path)
+    if not original_path.exists():
+        raise FileNotFoundError("Source file missing on disk")
 
+    transfer_id = str(transfer.id)
+    tmp_name = f"transfer_{transfer_id}.tmp"
+    json_name = f"transfer_{transfer_id}.json"
+
+    tmp_path = outgoing_dir / tmp_name
+    json_path = outgoing_dir / json_name
+
+    shutil.copy2(original_path, tmp_path)
+
+    metadata = {
+        "recipient_username": transfer.to_username,
+        "from_username": transfer.from_user.username,
+        "original_name": transfer.file.original_name,
+        "transfer_id": transfer_id,
+        "hash": transfer.file.hash,
+    }
+    json_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+    return tmp_path, json_path
+
+
+def send_file_via_txd(transfer: Transfer, path: Path, label: str):
+    cmd = build_txd_command(str(path))
+    log(f"Running txd for transfer #{transfer.id} ({label}): {' '.join(cmd)}")
     try:
         process = subprocess.Popen(
             cmd,
@@ -80,8 +99,7 @@ def run_txd_for_transfer(transfer: Transfer):
             bufsize=1,
         )
     except FileNotFoundError:
-        mark_failed(transfer, 'txd binary not found')
-        return
+        raise FileNotFoundError('txd binary not found')
 
     stdout_lines = []
     try:
@@ -103,17 +121,43 @@ def run_txd_for_transfer(transfer: Transfer):
         if process.stdout:
             process.stdout.close()
 
-    if return_code == 0:
-        update_transfer(
-            transfer,
-            status='SENT',
-            progress=100,
-            finished_at=timezone.now(),
-        )
-        log(f"Transfer #{transfer.id} completed successfully")
-    else:
-        error_excerpt = '\n'.join(stdout_lines[-5:]) if stdout_lines else 'txd exited with errors'
-        mark_failed(transfer, error_excerpt)
+    if return_code != 0:
+        error_excerpt = '\n'.join(stdout_lines[-5:]) if stdout_lines else f'txd exited ({label}) with errors'
+        raise RuntimeError(error_excerpt)
+
+
+def run_txd_for_transfer(transfer: Transfer):
+    try:
+        tmp_path, json_path = prepare_payloads(transfer)
+    except Exception as exc:
+        mark_failed(transfer, str(exc))
+        return
+
+    update_transfer(
+        transfer,
+        status='SENDING',
+        progress=0,
+        started_at=timezone.now(),
+        error_message='',
+    )
+
+    try:
+        send_file_via_txd(transfer, tmp_path, "data")
+        send_file_via_txd(transfer, json_path, "metadata")
+    except Exception as exc:
+        mark_failed(transfer, str(exc))
+        return
+    finally:
+        tmp_path.unlink(missing_ok=True)
+        json_path.unlink(missing_ok=True)
+
+    update_transfer(
+        transfer,
+        status='SENT',
+        progress=100,
+        finished_at=timezone.now(),
+    )
+    log(f"Transfer #{transfer.id} completed successfully")
 
 
 def process_transfers():

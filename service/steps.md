@@ -12,3 +12,5 @@ sudo sysctl -w net.core.netdev_max_backlog=100000
 ./txd -dst 127.0.0.1:9000 -file "/home/acer/Downloads/Telegram Desktop/test26000.zip" -shard 1400 -n 10 -k 3 -mbps 900
 
 ./rxd -bind 127.0.0.1:9000 -outdir ./inbox -shard 1400 -n 10 -k 3 -workers 4
+
+./rxd -bind 127.0.0.1:9000 -outdir /home/acer/Office/DD/web-receiver/appdata/incoming -shard 1400 -n 10 -k 3 -workers 4
