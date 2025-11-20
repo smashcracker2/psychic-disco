@@ -15,6 +15,8 @@ class Transfer(models.Model):
     to_username = models.CharField(max_length=150)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING')
     progress = models.IntegerField(default=0)
+    transfer_speed_mbps = models.FloatField(default=0.0)
+    eta_seconds = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)

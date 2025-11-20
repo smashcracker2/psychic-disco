@@ -22,6 +22,8 @@ from django.utils import timezone  # noqa: E402
 from sharing.models import Transfer  # noqa: E402
 
 PROGRESS_RE = re.compile(r"(\d+(?:\.\d+)?)%")
+SPEED_RE = re.compile(r"(\d+(?:\.\d+)?)\s*Mb/s")
+ETA_RE = re.compile(r"ETA\s+(\d+)s")
 
 
 def log(msg: str):
@@ -111,10 +113,26 @@ def send_file_via_txd(transfer: Transfer, path: Path, label: str):
                 time.sleep(0.1)
                 continue
             stdout_lines.append(line.rstrip())
-            match = PROGRESS_RE.search(line)
-            if match:
-                progress = float(match.group(1))
-                update_transfer(transfer, progress=min(int(progress), 100))
+            
+            # Parse progress, speed, and ETA from the line
+            update_fields = {}
+            progress_match = PROGRESS_RE.search(line)
+            if progress_match:
+                progress = float(progress_match.group(1))
+                update_fields['progress'] = min(int(progress), 100)
+            
+            speed_match = SPEED_RE.search(line)
+            if speed_match:
+                speed = float(speed_match.group(1))
+                update_fields['transfer_speed_mbps'] = speed
+            
+            eta_match = ETA_RE.search(line)
+            if eta_match:
+                eta = int(eta_match.group(1))
+                update_fields['eta_seconds'] = eta
+            
+            if update_fields:
+                update_transfer(transfer, **update_fields)
 
         return_code = process.wait()
     finally:
@@ -155,6 +173,8 @@ def run_txd_for_transfer(transfer: Transfer):
         transfer,
         status='SENT',
         progress=100,
+        transfer_speed_mbps=0.0,
+        eta_seconds=0,
         finished_at=timezone.now(),
     )
     log(f"Transfer #{transfer.id} completed successfully")

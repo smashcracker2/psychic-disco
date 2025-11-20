@@ -49,7 +49,7 @@ def share_file(request):
 @login_required
 def transfer_status(request):
     transfers = Transfer.objects.filter(from_user=request.user).values(
-        'id', 'status', 'progress'
+        'id', 'status', 'progress', 'transfer_speed_mbps', 'eta_seconds'
     )
     data = []
     for t in transfers:
@@ -57,5 +57,8 @@ def transfer_status(request):
             "id": t["id"],
             "status": t["status"],
             "progress": t["progress"],
+            "transfer_speed_mbps": t["transfer_speed_mbps"],
+            "eta_seconds": t["eta_seconds"],
         })
     return JsonResponse({"transfers": data})
+

@@ -201,6 +201,8 @@
                     <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%" data-transfer-progress-bar></div>
                   </div>
                   <span data-transfer-progress-text>{{ transfer.progress }}%</span>
+                  <span data-transfer-speed-text>{% if transfer.transfer_speed_mbps > 0 %}{{ transfer.transfer_speed_mbps|floatformat:1 }} Mb/s{% endif %}</span>
+                  <span data-transfer-eta-text>{% if transfer.eta_seconds > 0 %}ETA {{ transfer.eta_seconds }}s{% endif %}</span>
                 </div>
               </div>
             </td>
@@ -335,6 +337,8 @@
                     <div class="h-full rounded-full bg-blue-600" style="width: {{ transfer.progress }}%" data-transfer-progress-bar></div>
                   </div>
                   <span class="text-xs text-slate-500" data-transfer-progress-text>{{ transfer.progress }}%</span>
+                  <span class="text-xs text-slate-500" data-transfer-speed-text>{% if transfer.transfer_speed_mbps > 0 %}{{ transfer.transfer_speed_mbps|floatformat:1 }} Mb/s{% endif %}</span>
+                  <span class="text-xs text-slate-500" data-transfer-eta-text>{% if transfer.eta_seconds > 0 %}ETA {{ transfer.eta_seconds }}s{% endif %}</span>
                 </div>
               </td>
               <td class="px-6 py-4 text-xs text-slate-500">{{ transfer.created_at|date:"M j, Y H:i" }}</td>
@@ -777,9 +781,17 @@
         const pill = row.querySelector("[data-transfer-status]");
         const bar = row.querySelector("[data-transfer-progress-bar]");
         const text = row.querySelector("[data-transfer-progress-text]");
+        const speedText = row.querySelector("[data-transfer-speed-text]");
+        const etaText = row.querySelector("[data-transfer-eta-text]");
         setStatusPill(pill, transfer.status);
         if (bar) bar.style.width = `${transfer.progress}%`;
         if (text) text.textContent = `${transfer.progress}%`;
+        if (speedText) {
+          speedText.textContent = transfer.transfer_speed_mbps > 0 ? `${transfer.transfer_speed_mbps.toFixed(1)} Mb/s` : '';
+        }
+        if (etaText) {
+          etaText.textContent = transfer.eta_seconds > 0 ? `ETA ${transfer.eta_seconds}s` : '';
+        }
       });
     }
 
