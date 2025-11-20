@@ -129,6 +129,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Media files (Uploads)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'appdata'
+APPDATA_ROOT = Path(os.environ.get('APPDATA_ROOT', MEDIA_ROOT))
+INCOMING_DIR = Path(os.environ.get('INCOMING_DIR', APPDATA_ROOT / 'incoming'))
+UNASSIGNED_DIR = Path(os.environ.get('UNASSIGNED_DIR', INCOMING_DIR / 'unassigned'))
+RECEIVED_ROOT = Path(os.environ.get('RECEIVED_ROOT', APPDATA_ROOT / 'users'))
 
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
