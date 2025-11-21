@@ -48,7 +48,24 @@ func main() {
 		log.Fatal(err)
 	}
 	size := info.Size()
+	// show progress while hashing large files before send
+	hashStart := time.Now()
+	hashing := make(chan struct{})
+	go func() {
+		tick := time.NewTicker(time.Second)
+		defer tick.Stop()
+		for {
+			select {
+			case <-tick.C:
+				fmt.Printf("\rhashing %s... %v", info.Name(), time.Since(hashStart).Truncate(time.Second))
+			case <-hashing:
+				return
+			}
+		}
+	}()
 	fhash, err := internal.SHA256File(*file)
+	close(hashing)
+	fmt.Printf("\rhashed %s in %v\n", info.Name(), time.Since(hashStart).Truncate(time.Millisecond))
 	if err != nil {
 		log.Fatal(err)
 	}
