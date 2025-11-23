@@ -33,7 +33,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	conn, err := net.DialUDP("udp", nil, ra)
+	// Use an unconnected socket so we never see ICMP port unreachable on one-way links.
+	conn, err := net.ListenUDP("udp", nil)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -161,7 +162,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("meta marshal: %v", err)
 	}
-	if _, err := conn.Write(metaPkt); err != nil {
+	if _, err := conn.WriteToUDP(metaPkt, ra); err != nil {
 		log.Fatalf("udp write meta: %v", err)
 	}
 	throttle(len(metaPkt))
@@ -216,7 +217,7 @@ func main() {
 			if err != nil {
 				log.Fatalf("marshal: %v", err)
 			}
-			if _, err := conn.Write(pkt); err != nil {
+			if _, err := conn.WriteToUDP(pkt, ra); err != nil {
 				log.Fatalf("udp write: %v", err)
 			}
 			throttle(len(pkt))
