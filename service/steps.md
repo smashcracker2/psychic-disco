@@ -14,3 +14,6 @@ sudo sysctl -w net.core.netdev_max_backlog=100000
 ./rxd -bind 127.0.0.1:9000 -outdir ./inbox -shard 1400 -n 10 -k 3 -workers 4
 
 ./rxd -bind 127.0.0.1:9000 -outdir /home/acer/Office/DD/web-receiver/appdata/incoming -shard 1400 -n 10 -k 3 -workers 4
+
+go build -o hashtime ./cmd/hashtime
+./hashtime bench_test.dat

@@ -5,6 +5,7 @@ go 1.25.4
 require (
 	github.com/klauspost/reedsolomon v1.12.5
 	golang.org/x/net v0.46.0
+	lukechampine.com/blake3 v1.4.1
 )
 
 require (
