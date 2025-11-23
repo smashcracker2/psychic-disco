@@ -224,7 +224,7 @@ func (a *Assembler) tryFinalize(fs *fileState) error {
 		_ = fs.f.Close()
 		fs.f = nil
 	}
-	h, err := internal.SHA256File(fs.partPath)
+	h, err := internal.HashFile(fs.partPath)
 	if err != nil {
 		return err
 	}
@@ -239,10 +239,10 @@ func (a *Assembler) tryFinalize(fs *fileState) error {
 	elapsed := time.Since(fs.start)
 	mb := float64(fs.size) / (1024 * 1024)
 	mbps := (8 * mb) / elapsed.Seconds()
-	fmt.Printf("✅ Integrity OK: SHA256 verified successfully\n")
+	fmt.Printf("✅ Integrity OK: BLAKE3 verified successfully\n")
 	fmt.Printf("finalized stream=%x size=%dB (%.1f MiB) in %v (avg %.2f Mb/s) -> %s\n",
 		fs.streamID, fs.size, mb, elapsed, mbps, fs.finalPath)
-	
+
 	// tombstone: prevent late packets from reviving this stream
 	a.completed[fs.streamID] = time.Now()
 	delete(a.streams, fs.streamID)

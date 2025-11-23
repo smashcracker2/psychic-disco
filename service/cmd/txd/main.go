@@ -50,22 +50,55 @@ func main() {
 	size := info.Size()
 	// show progress while hashing large files before send
 	hashStart := time.Now()
+	var hashDone int64
+
+	// Progress callback - called frequently during hashing
+	progressCb := func(done, total int64) {
+		hashDone = done
+	}
+
+	// Display goroutine - updates every 200ms
 	hashing := make(chan struct{})
 	go func() {
-		tick := time.NewTicker(time.Second)
+		tick := time.NewTicker(200 * time.Millisecond)
 		defer tick.Stop()
 		for {
 			select {
 			case <-tick.C:
-				fmt.Printf("\rhashing %s... %v", info.Name(), time.Since(hashStart).Truncate(time.Second))
+				done := hashDone
+				elapsed := time.Since(hashStart).Seconds()
+				pct := 0.0
+				if size > 0 {
+					pct = float64(done) / float64(size) * 100
+				}
+				mbps := 0.0
+				if elapsed > 0 {
+					mbps = (8 * float64(done) / 1e6) / elapsed
+				}
+				eta := "--"
+				if mbps > 0 && done < size {
+					bitsRemaining := 8 * float64(size-done)
+					sec := bitsRemaining / (mbps * 1e6)
+					eta = durShort(time.Duration(sec * float64(time.Second)))
+				}
+				fmt.Printf("\rhashing %s: %6.2f%%  %6.1f MB/s  ETA %s",
+					filepath.Base(info.Name()), pct, mbps/8, eta)
+
 			case <-hashing:
 				return
 			}
 		}
 	}()
-	fhash, err := internal.SHA256File(*file)
+
+	fhash, err := internal.HashFileWithProgress(*file, progressCb)
 	close(hashing)
-	fmt.Printf("\rhashed %s in %v\n", info.Name(), time.Since(hashStart).Truncate(time.Millisecond))
+	hashElapsed := time.Since(hashStart)
+	hashMbps := 0.0
+	if hashElapsed.Seconds() > 0 {
+		hashMbps = (float64(size) / 1e6) / hashElapsed.Seconds()
+	}
+	fmt.Printf("\rhashed %s in %v (%.1f MB/s)%s\n",
+		info.Name(), hashElapsed.Truncate(time.Millisecond), hashMbps, "                    ")
 	if err != nil {
 		log.Fatal(err)
 	}

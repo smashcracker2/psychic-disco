@@ -1,9 +1,8 @@
 package internal
 
 import (
-	"crypto/sha256"
-
 	"github.com/klauspost/reedsolomon"
+	"github.com/zeebo/blake3"
 )
 
 type RSParams struct {
@@ -20,4 +19,4 @@ func NewEncoder(p RSParams) (reedsolomon.Encoder, error) {
 	)
 }
 
-func SHA256(b []byte) [32]byte { return sha256.Sum256(b) }
+func Hash(b []byte) [32]byte { return blake3.Sum256(b) }
