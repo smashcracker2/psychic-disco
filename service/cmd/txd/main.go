@@ -20,13 +20,17 @@ func main() {
 		file     = flag.String("file", "", "path to file to send")
 		n        = flag.Int("n", 10, "data shards (N)")
 		k        = flag.Int("k", 3, "parity shards (K)")
-		shard    = flag.Int("shard", 64*1024, "bytes per shard")
+		shard    = flag.Int("shard", 64000, "bytes per shard")
 		mbps     = flag.Int("mbps", 200, "pacing cap (approx gross Mb/s)")
 		progress = flag.Bool("progress", true, "show progress bar")
 	)
 	flag.Parse()
 	if *file == "" {
 		log.Fatal("use -file to specify a file to send")
+	}
+	maxShard := 65507 - internal.FrameOverhead // UDP payload limit minus our header/CRC
+	if *shard > maxShard {
+		log.Fatalf("shard too large: %d (max %d to fit in one UDP packet)", *shard, maxShard)
 	}
 	total := *n + *k
 	ra, err := net.ResolveUDPAddr("udp", *dst)
