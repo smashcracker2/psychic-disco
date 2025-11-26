@@ -114,8 +114,21 @@ def send_file_via_txd(transfer: Transfer, path: Path, label: str):
                 continue
             stdout_lines.append(line.rstrip())
             
-            # Parse progress, speed, and ETA from the line
+            # Regex to capture both "600.0 MB/s" (hashing) and "200.0 Mb/s" (sending)
+            # Note: txd prints "MB/s" for hashing and "Mb/s" for sending.
+            speed_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:MB|Mb)/s", line)
+            
             update_fields = {}
+            
+            # Check for hashing phase
+            if "hashing" in line.lower():
+                if transfer.status != 'HASHING':
+                    update_fields['status'] = 'HASHING'
+            # Check for sending phase (progress bar or "tx done")
+            elif "[" in line or "tx done" in line:
+                if transfer.status != 'SENDING':
+                    update_fields['status'] = 'SENDING'
+
             progress_match = PROGRESS_RE.search(line)
             if progress_match:
                 progress = float(progress_match.group(1))

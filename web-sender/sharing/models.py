@@ -5,6 +5,7 @@ from files.models import File
 class Transfer(models.Model):
     STATUS_CHOICES = [
         ('PENDING', 'Pending'),
+        ('HASHING', 'Hashing'),
         ('SENDING', 'Sending'),
         ('SENT', 'Sent'),
         ('FAILED', 'Failed'),
