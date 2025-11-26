@@ -195,9 +195,8 @@
                         data-transfer-progress-bar></div>
                     </div>
                     <span data-transfer-progress-text>{{ transfer.progress }}%</span>
-                    <span data-transfer-speed-text>{% if transfer.transfer_speed_mbps > 0 %}{{
-                      transfer.transfer_speed_mbps|floatformat:1 }} Mb/s{% endif %}</span>
-                    <span data-transfer-eta-text>{% if transfer.eta_seconds > 0 %}ETA {{ transfer.eta_seconds }}s{% endif %}</span>
+                    <span data-transfer-speed-text>{% if transfer.transfer_speed_mbps > 0 %}{{ transfer.transfer_speed_mbps|floatformat:1 }} Mb/s{% endif %}</span>
+                    <span data-transfer-eta-text data-eta-seconds="{{ transfer.eta_seconds }}">{% if transfer.eta_seconds > 0 %}ETA {{ transfer.eta_seconds }}s{% endif %}</span>
                   </div>
                 </div>
               </td>
@@ -340,7 +339,7 @@
                   </div>
                   <span class="text-xs text-slate-500" data-transfer-progress-text>{{ transfer.progress }}%</span>
                   <span class="text-xs text-slate-500" data-transfer-speed-text>{% if transfer.transfer_speed_mbps > 0 %}{{ transfer.transfer_speed_mbps|floatformat:1 }} Mb/s{% endif %}</span>
-                  <span class="text-xs text-slate-500" data-transfer-eta-text>{% if transfer.eta_seconds > 0 %}ETA {{ transfer.eta_seconds }}s{% endif %}</span>
+                  <span class="text-xs text-slate-500" data-transfer-eta-text data-eta-seconds="{{ transfer.eta_seconds }}">{% if transfer.eta_seconds > 0 %}ETA {{ transfer.eta_seconds }}s{% endif %}</span>
                 </div>
               </td>
               <td class="px-6 py-4 text-xs text-slate-500">{{ transfer.created_at|date:"M j, Y H:i" }}</td>

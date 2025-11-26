@@ -23,12 +23,27 @@ from sharing.models import Transfer  # noqa: E402
 
 PROGRESS_RE = re.compile(r"(\d+(?:\.\d+)?)%")
 SPEED_RE = re.compile(r"(\d+(?:\.\d+)?)\s*Mb/s")
-ETA_RE = re.compile(r"ETA\s+(\d+)s")
+ETA_RE = re.compile(r"ETA\s+([0-9hms]+)")
+ETA_TOKEN_RE = re.compile(r"(\d+)([hms])")
 
 
 def log(msg: str):
     timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     print(f"[{timestamp}] {msg}")
+
+
+def parse_eta_seconds(raw: str) -> int:
+    """Convert txd ETA string formats (e.g., '52s', '5m52s', '1h02m') into seconds."""
+    total = 0
+    for value, unit in ETA_TOKEN_RE.findall(raw):
+        v = int(value)
+        if unit == 'h':
+            total += v * 3600
+        elif unit == 'm':
+            total += v * 60
+        elif unit == 's':
+            total += v
+    return total
 
 
 def build_txd_command(file_path: str) -> list[str]:
@@ -141,8 +156,8 @@ def send_file_via_txd(transfer: Transfer, path: Path, label: str):
             
             eta_match = ETA_RE.search(line)
             if eta_match:
-                eta = int(eta_match.group(1))
-                update_fields['eta_seconds'] = eta
+                eta_seconds = parse_eta_seconds(eta_match.group(1))
+                update_fields['eta_seconds'] = eta_seconds
             
             if update_fields:
                 update_transfer(transfer, **update_fields)
